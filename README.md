@@ -2,6 +2,10 @@
 
 # deno-kv-workers
 
+> **Archived, not maintained. Check every TTL rule drafted in step 3 by hand.** A drafted rule can be shorter than your real window, or
+> cover keys your app never expires. The import then drops those live entries from the copy or expires them early. Your Deno data is not
+> changed. If you export from a SQLite file, import without `--policy`: that export already carries each exact expiry.
+
 Move a Deno KV app from Deno Deploy to Cloudflare Workers **with its data and its KV semantics intact**, and check that nothing was lost.
 
 - **A `Deno.Kv`-compatible client on a SQLite Durable Object.** It gives you tuple-key order identical to Deno KV, versionstamps, atomic
@@ -12,7 +16,7 @@ Move a Deno KV app from Deno Deploy to Cloudflare Workers **with its data and it
 - **A static `expireIn` scanner** that drafts that TTL policy from your own code.
 - **A verify harness.** It replays one request script against the Deno app and the Worker, then diffs the responses and the stored KV state.
 
-Free and MIT-licensed. Status: 0.1.2. Tested locally against `wrangler dev` (workerd), not yet against a deployed Cloudflare account. See
+Free and MIT-licensed. Status: 0.1.2, archived. Tested locally against `wrangler dev` (workerd), not yet against a deployed Cloudflare account. See
 [Differences and limits](#differences-and-limits).
 
 ## Why not just map Deno KV to Workers KV?
@@ -119,7 +123,8 @@ NEEDS REVIEW (1): prefix or duration not resolvable statically
 ```
 
 The scan is static and best-effort. It resolves literal key prefixes, constant arithmetic and same-file `const` names. If one prefix has
-several windows, the scan keeps the longest, so no key expires earlier than it would on Deno. A key whose parts are all literals, such as
+several windows, the scan keeps the longest one it resolved. It can miss a write, so a drafted rule can still expire keys earlier than
+Deno would. A key whose parts are all literals, such as
 `["daily", "summary"]`, gets a rule with `"exact": true` that covers only that key; every other rule covers the keys below its prefix, as
 `list({ prefix })` does. Review the draft before you use it.
 
@@ -230,7 +235,8 @@ also works in CI. Run it on copies of your data, not against production.
 - **One Durable Object holds one KV database.** All commits are serialized, which is what makes `check()` exact. Throughput is that of one
   Durable Object, and storage is capped by the Durable Object SQLite limit. An app that needs more must shard by key prefix itself. This kit
   does not do that for you.
-- **Policy expiry counts from import time,** so a key can outlive its original deadline by up to one window. It never expires earlier.
+- **Policy expiry counts from import time,** so a key can outlive its original deadline by up to one window. It expires earlier if a
+  rule is shorter than the window your app wrote, or covers a key your app never expires.
 - **`@deno/kv-utils` writes key part `-0` as `0`.** This kit's export keeps `-0`, and its import accepts both.
 - **Production Workers behaviour** (deployed Durable Objects, real network latency, CPU limits) has not been measured by us. Run
   `tools/verify.ts` against a staging Worker before you switch traffic. Cloudflare does not generate preview URLs for a Worker that
@@ -241,7 +247,7 @@ also works in CI. Run it on copies of your data, not against production.
 
 ## Feedback
 
-Open an [issue](https://github.com/CyberNative-AI/deno-kv-workers/issues) if verify shows a difference or your app hits an unsupported API.
+This repository is archived and takes no new issues. Send corrections to hello@cybernative.ai.
 
 ## Licence
 
